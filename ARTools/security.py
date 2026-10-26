@@ -13,7 +13,7 @@ from maya import cmds
 
 from PySide6 import QtWidgets, QtCore, QtGui
 
-def show_eula_interceptor(parent_window=None):
+def show_eula_interceptor(parent_window, eula_html_string):
     """
     Forces the user to agree to the EULA before the software can boot.
     Returns True if they check the box and click 'I Agree', False if they cancel.
@@ -34,10 +34,8 @@ def show_eula_interceptor(parent_window=None):
     text.setReadOnly(True)
     text.setStyleSheet("QTextEdit { background-color: #1e1e1e; color: #b0b0b0; font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; border: 1px solid #444; padding: 15px; }")
     
-    # Fetch the unified HTML string directly from the UI module
-    from . import ui
-    html = ui.PickerWindow.EULA_HTML_STRING
-    text.setHtml(html)
+    # Apply the injected HTML string
+    text.setHtml(eula_html_string)
     layout.addWidget(text)
     
     # 2. Active Consent Mechanism
