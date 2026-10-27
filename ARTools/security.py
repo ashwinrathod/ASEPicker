@@ -9,7 +9,7 @@ import getpass
 import os
 import time
 import platform
-from maya import cmds
+import bpy
 
 from PySide6 import QtWidgets, QtCore
 
@@ -17,6 +17,11 @@ from PySide6 import QtWidgets, QtCore
 # Prevents Maya from freezing by avoiding repetitive API/File checks during the session.
 _SESSION_IS_VALID = None
 _SESSION_TIER = None
+
+
+def verify_blender_runtime():
+    """Confirm that ARTools is running inside a supported Blender host."""
+    return bpy.app.version >= (4, 0, 0) and os.path.isfile(__file__)
 
 # --- BUILDING ARTools MODE POWERFULL ---
 SECRET_KEY = bytes([66, 117, 105, 108, 100, 105, 110, 103, 95, 65, 83, 69, 80, 105, 99, 107, 101, 114, 95, 77, 111, 114, 101, 95, 80, 111, 119, 101, 114, 102, 117, 108, 108, 95, 65, 78, 68, 95, 80, 114, 111, 100, 117, 116, 105, 118, 101, 95, 70, 111, 108, 108, 111, 119, 95, 67, 111, 100, 101, 95, 35, 49, 55, 49, 49, 49, 57, 56, 54])
@@ -221,7 +226,7 @@ def activate_online_key(parent_window, license_key):
             return True, tier
             
         return False, 0
-    
+        
     except urllib.error.URLError:
         QtWidgets.QMessageBox.critical(parent_window, "Connection Error", "No internet connection to activation server.")
         return False, 0
@@ -300,10 +305,7 @@ def _check_time_tamper():
             except: pass
         return 0
 
-    # --- LAYER 1: Maya OptionVars ---
-    maya_time = 0
-    if cmds.optionVar(exists="ARTools_SysCache"):
-        maya_time = cmds.optionVar(q="ARTools_SysCache")
+    scene_time = int(bpy.context.scene.get("ARTools_SysCache", 0))
         
     # --- LAYER 2: Local Installation File ---
     file_time = read_secure_time(time_file)
@@ -313,14 +315,14 @@ def _check_time_tamper():
     ghost_time = read_secure_time(ghost_file)
     if ghost_time == -1: return True
         
-    last_recorded_time = max(maya_time, file_time, ghost_time)
+    last_recorded_time = max(scene_time, file_time, ghost_time)
     
     if current_time < (last_recorded_time - 7200):
         return True # TIME ROLLBACK CAUGHT!
         
     new_time = max(current_time, last_recorded_time)
     
-    cmds.optionVar(intValue=("ARTools_SysCache", new_time))
+    bpy.context.scene["ARTools_SysCache"] = new_time
     
     t_str = str(new_time)
     sig = hmac.new(SECRET_KEY, t_str.encode('utf-8'), hashlib.sha256).hexdigest()
